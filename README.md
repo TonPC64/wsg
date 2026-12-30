@@ -1,7 +1,7 @@
 # WSG
 
 [![PyPI version](https://img.shields.io/pypi/v/wsg-mcp)](https://pypi.org/project/wsg-mcp/)
-[![Python versions](https://img.shields.io/pypi/pyversions/wsg-mcp)](https://pypi.org/project/wsg-mcp/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://pypi.org/project/wsg-mcp/)
 [![CI](https://github.com/TonPC64/wsg/actions/workflows/ci.yml/badge.svg)](https://github.com/TonPC64/wsg/actions/workflows/ci.yml)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
