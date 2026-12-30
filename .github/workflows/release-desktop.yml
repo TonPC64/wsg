@@ -68,6 +68,9 @@ jobs:
           </plist>
           PLIST
 
+          chmod +x widget/build.sh
+          ./widget/build.sh --embed "$app_name"
+
           arch="$(uname -m)"
           archive="wsg-desktop-macos-${arch}-unsigned.zip"
           ditto -c -k --sequesterRsrc --keepParent "$app_name" "$archive"

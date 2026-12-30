@@ -64,7 +64,7 @@ Run the registration command for each client you use. In Hermes, enable all four
 ```sh
 uvx_bin="$(command -v uvx)"
 guard_index='https://pypi.org/simple'
-guard_package='wsg-mcp@0.6.0'
+guard_package='wsg-mcp@0.6.1'
 guard_config="${XDG_CONFIG_HOME:-$HOME/.config}/wsg/config.json"
 
 hermes mcp add wsg --command "$uvx_bin" --args \
@@ -99,7 +99,7 @@ Set `command` to the absolute `uvx` path. Use the following arguments and keep y
 [
 	"--default-index",
 	"https://pypi.org/simple",
-	"wsg-mcp@0.6.0",
+	"wsg-mcp@0.6.1",
 	"--config",
 	"/path/to/config.json"
 ]
@@ -118,7 +118,7 @@ Call `storage_status` on `wsg` in a fresh agent session. Look for the free-space
 Install the public package if you want terminal commands, agent hooks, or scheduled checks. Run the read-only `status` command to check your config.
 
 ```sh
-uv tool install --default-index https://pypi.org/simple 'wsg-mcp==0.6.0'
+uv tool install --default-index https://pypi.org/simple 'wsg-mcp==0.6.1'
 guard_python="$(uv tool dir)/wsg-mcp/bin/python"
 wsg status
 ```
@@ -245,7 +245,7 @@ guard_plist="$HOME/Library/LaunchAgents/io.github.wsg.plist"
 mkdir -p "$HOME/Library/LaunchAgents"
 if [ ! -e "$guard_plist" ]; then
 	curl -fL \
-		https://raw.githubusercontent.com/TonPC64/wsg/v0.6.0/examples/io.github.wsg.plist \
+		https://raw.githubusercontent.com/TonPC64/wsg/v0.6.1/examples/io.github.wsg.plist \
 		-o "$guard_plist"
 fi
 ```
@@ -345,7 +345,7 @@ gh workflow run release.yml --ref main -f tag=v0.1.0
 After the workflow succeeds, check the package from the public index.
 
 ```sh
-uvx --default-index https://pypi.org/simple wsg-mcp@0.6.0 --help
+uvx --default-index https://pypi.org/simple wsg-mcp@0.6.1 --help
 ```
 
 [Astral guide to building and publishing a package](https://docs.astral.sh/uv/guides/package/#building-and-publishing-a-package)

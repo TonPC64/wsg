@@ -49,7 +49,7 @@ Install `uv`, create your local config, and register the MCP server in **Codex**
 
 ```sh
 codex mcp add wsg -- "$(command -v uvx)" \
-	--default-index https://pypi.org/simple wsg-mcp@0.6.0
+	--default-index https://pypi.org/simple wsg-mcp@0.6.1
 ```
 
 Start a fresh agent session and ask:
@@ -58,7 +58,7 @@ Start a fresh agent session and ask:
 For terminal commands (`wsg status`, `wsg scan`, `wsg suggest`), agent hooks, or the 5-minute macOS LaunchAgent, install the persistent CLI:
 
 ```sh
-uv tool install --default-index https://pypi.org/simple 'wsg-mcp==0.6.0'
+uv tool install --default-index https://pypi.org/simple 'wsg-mcp==0.6.1'
 wsg suggest   # auto-discover cargo_projects & disposable_paths for your config
 ```
 

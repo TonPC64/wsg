@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wsg-mcp"
-version = "0.6.0"
+version = "0.6.1"
 description = "WSG (Workspace Storage Guard) — local MCP server for checking workspace storage and reclaiming generated files"
 readme = "README.md"
 requires-python = ">=3.10"
