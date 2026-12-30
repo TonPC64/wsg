@@ -84,6 +84,12 @@ An optional native Rust (`eframe`/`egui`) desktop & menu-bar UI for monitoring f
   <img src="docs/images/wsg-desktop.png" alt="WSG native desktop app dashboard" width="800">
 </p>
 
+On macOS, `WSG.app` also embeds the native **WSG Disk Guard** WidgetKit desktop widget (Small & Medium) with a live donut gauge, `SAFE / LOW / CRIT` status badge, `MIN / TARGET` thresholds, and interactive refresh. [Widget details](widget/README.md)
+
+<p align="center">
+  <img src="docs/images/wsg-widget.jpg" alt="WSG macOS desktop widget" width="380">
+</p>
+
 ## Automate & stay protected
 
 Run WSG from the terminal, attach advisory or enforcing hooks to your AI coding agents, or schedule background checks every 5 minutes with the macOS LaunchAgent. Advisory hooks warn your agent and trigger detached cleanup without blocking; desktop notifications keep you informed when space is low or recovered. [Hook and LaunchAgent setup](docs/setup.md#connect-agent-hooks)
