@@ -76,6 +76,14 @@ Backward-compatible aliases (`storage-guard`, `workspace-storage-guard`) and leg
 
 Your workspace path and allowlists live in a per-user local config. Scan results include local paths and may be shared with your agent’s model provider. [Usage guide](docs/usage.md)
 
+## Desktop App (Optional)
+
+An optional native Rust (`eframe`/`egui`) desktop & menu-bar UI for monitoring free space, auditing caches, and previewing `--dry-run` cleanup queues. Download prebuilt unsigned archives from [GitHub Releases](https://github.com/TonPC64/wsg/releases/latest) or run it from [desktop/](desktop/README.md).
+
+<p align="center">
+  <img src="docs/images/wsg-desktop.png" alt="WSG native desktop app dashboard" width="800">
+</p>
+
 ## Automate & stay protected
 
 Run WSG from the terminal, attach advisory or enforcing hooks to your AI coding agents, or schedule background checks every 5 minutes with the macOS LaunchAgent. Advisory hooks warn your agent and trigger detached cleanup without blocking; desktop notifications keep you informed when space is low or recovered. [Hook and LaunchAgent setup](docs/setup.md#connect-agent-hooks)
