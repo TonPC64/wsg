@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>io.github.workspace-storage-guard</string>
+  <string>io.github.wsg</string>
   <key>ProgramArguments</key>
   <array>
     <string>/absolute/path/to/python3</string>

@@ -1,4 +1,4 @@
-# Use Workspace Storage Guard
+# Use WSG
 
 ## Quick start with MCP
 
@@ -34,72 +34,72 @@ Only explicitly allowlisted workspace paths are candidates. Cargo and disposable
 
 ## Check free space
 
-> Call `storage_status` on `workspace-storage-guard` and show my free space, cleanup threshold, and cleanup target.
+> Call `storage_status` on `wsg` and show my free space, cleanup threshold, and cleanup target.
 
 The disk reading covers the volume that holds your configured workspace. If you enable memory checks, high-memory warnings include local process names and resident sizes. If you enable container checks, status also reports available storage data for the selected container runtime.
 
 ```sh
-storage-guard status
+wsg status
 ```
 
 ## Find large directories
 
-> Call `scan_storage` on `workspace-storage-guard` and list the largest directories in my workspace.
+> Call `scan_storage` on `wsg` and list the largest directories in my workspace.
 
 The tool reports up to 20 directories, ranked by disk usage, at most two levels below the workspace root by default. Set `depth` on `scan_storage` or `--depth` on the CLI to change the reported depth; 0 reports only the workspace itself. Totals include descendants even beyond the selected depth. The output includes local paths, which your client may include in its history or send to its model provider. Use the terminal command to view those paths locally.
 
 ```sh
-storage-guard scan
-storage-guard scan --depth 3
-storage-guard suggest
+wsg scan
+wsg scan --depth 3
+wsg suggest
 ```
 
-Run `storage-guard suggest` to print ready-to-paste `cargo_projects` and `disposable_paths` candidates discovered in nested Git repositories that are not yet in your config.
+Run `wsg suggest` to print ready-to-paste `cargo_projects` and `disposable_paths` candidates discovered in nested Git repositories that are not yet in your config.
 
 In a terminal, the CLI shows elapsed time while the scan runs. It does not estimate percentage complete or time remaining.
 
 ### Find developer caches
 
-> Call `scan_caches` on `workspace-storage-guard` and report developer cache disk usage.
+> Call `scan_caches` on `wsg` and report developer cache disk usage.
 
 The scan reports Go build and module caches, npm, pnpm, pip, uv and Homebrew caches, Cargo registry and Git caches, Playwright/`golangci-lint`/`goimports` caches, Codex and Claude desktop caches & storage (`$CODEX_HOME`, `$CLAUDE_CONFIG_DIR/projects`), and on macOS Xcode `DerivedData`, simulator caches, and removable unused simulator runtimes. It does not require cache cleanup to be enabled and does not delete anything. Missing tools, inaccessible directories, and timed-out measurements are reported as unavailable. Sizes may overlap and are not necessarily reclaimable. Local paths are included in the output and may be sent to your agent's model provider.
 
 ```sh
-storage-guard scan-caches
+wsg scan-caches
 ```
 
 ## Reclaim storage
 
 ### Preview cleanup (dry run)
 
-> Call `restore_storage` on `workspace-storage-guard` with `{"dry_run": true}` and report what would be cleaned and why any configured paths would be skipped.
+> Call `restore_storage` on `wsg` with `{"dry_run": true}` and report what would be cleaned and why any configured paths would be skipped.
 
 Dry-run mode inspects configured Cargo projects, `disposable_paths`, enabled caches, and container runtimes without deleting files. It estimates eligible workspace output where sizes can be measured and reports skip reasons, even when free space currently meets `min_free_gib`. The result is a preview, not a guarantee: files and running processes can change before cleanup.
 
 ```sh
-storage-guard guard --dry-run
+wsg guard --dry-run
 ```
 
 Add `--force` to preview a forced cleanup. Caches and containers remain subject to the target threshold in either preview.
 
 ### Run normal cleanup
 
-> Call `restore_storage` on `workspace-storage-guard` with `{"force": false}` and report what it did. Then call `storage_status` to show how much space is free.
+> Call `restore_storage` on `wsg` with `{"force": false}` and report what it did. Then call `storage_status` to show how much space is free.
 
 When free space is below `min_free_gib`, the guard tries the Cargo allowlist first and then `disposable_paths`. It stops when it reaches `target_free_gib` or runs out of candidates, reporting each cleaned item and any skipped or failed candidates. If space remains below the minimum, it reports an error with the available details. When no cleanup is needed, the terminal command produces no result.
 
 ```sh
-storage-guard guard
+wsg guard
 ```
 
 ### Force cleanup
 
 Review your allowlists first. Forced cleanup can remove every eligible directory, so you may need to rebuild outputs or reinstall dependencies afterward.
 
-> Call `restore_storage` on `workspace-storage-guard` with `{"force": true}` to reclaim eligible generated files regardless of current free space.
+> Call `restore_storage` on `wsg` with `{"force": true}` to reclaim eligible generated files regardless of current free space.
 
 ```sh
-storage-guard guard --force
+wsg guard --force
 ```
 
 Forced cleanup still uses the cleanup lock and the same eligibility checks. The free-space target still applies to global caches and container cleanup. With `"hook_mode": "enforce"`, use the MCP storage tools if the pre-tool hook blocks regular agent calls below the minimum.
@@ -163,7 +163,7 @@ A process can reopen generated files after the guard checks them or use them fro
 
 Start a fresh session after adding or switching the server. Ask your agent to call `storage_status`. If you need to check the registration, use the command for your client.
 
-- **Hermes Agent.** Run `hermes mcp test workspace-storage-guard` and look for **Connected** and four tools.
-- **Claude Code.** Run `claude mcp get workspace-storage-guard` and look for **Connected**. The output also shows the command and arguments.
-- **GitHub Copilot CLI.** Run `/mcp get workspace-storage-guard` inside the session and look for four tools.
-- **Codex.** Run `codex mcp get workspace-storage-guard` to inspect the saved command and arguments. The `storage_status` call verifies the live connection.
+- **Hermes Agent.** Run `hermes mcp test wsg` and look for **Connected** and four tools.
+- **Claude Code.** Run `claude mcp get wsg` and look for **Connected**. The output also shows the command and arguments.
+- **GitHub Copilot CLI.** Run `/mcp get wsg` inside the session and look for four tools.
+- **Codex.** Run `codex mcp get wsg` to inspect the saved command and arguments. The `storage_status` call verifies the live connection.

@@ -25,10 +25,10 @@ jobs:
         run: cargo build --release --manifest-path desktop/Cargo.toml
       - name: Package unsigned macOS .app bundle
         run: |
-          app_name="Workspace Storage Guard.app"
+          app_name="WSG.app"
           contents="$app_name/Contents"
           mkdir -p "$contents/MacOS" "$contents/Resources"
-          cp desktop/target/release/workspace-storage-guard-desktop "$contents/MacOS/workspace-storage-guard-desktop"
+          cp desktop/target/release/wsg-desktop "$contents/MacOS/wsg-desktop"
 
           iconset="AppIcon.iconset"
           mkdir -p "$iconset"
@@ -49,13 +49,13 @@ jobs:
           <plist version="1.0">
           <dict>
             <key>CFBundleExecutable</key>
-            <string>workspace-storage-guard-desktop</string>
+            <string>wsg-desktop</string>
             <key>CFBundleIconFile</key>
             <string>AppIcon</string>
             <key>CFBundleIdentifier</key>
-            <string>io.github.workspace-storage-guard.desktop</string>
+            <string>io.github.wsg.desktop</string>
             <key>CFBundleName</key>
-            <string>Workspace Storage Guard</string>
+            <string>WSG</string>
             <key>CFBundlePackageType</key>
             <string>APPL</string>
             <key>CFBundleShortVersionString</key>
@@ -69,7 +69,7 @@ jobs:
           PLIST
 
           arch="$(uname -m)"
-          archive="workspace-storage-guard-desktop-macos-${arch}-unsigned.zip"
+          archive="wsg-desktop-macos-${arch}-unsigned.zip"
           ditto -c -k --sequesterRsrc --keepParent "$app_name" "$archive"
           echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
       - name: Upload macOS unsigned archive to release
@@ -98,8 +98,8 @@ jobs:
       - name: Package Linux archive
         run: |
           arch="$(uname -m)"
-          archive="workspace-storage-guard-desktop-linux-${arch}.tar.gz"
-          tar -czf "$archive" -C desktop/target/release workspace-storage-guard-desktop
+          archive="wsg-desktop-linux-${arch}.tar.gz"
+          tar -czf "$archive" -C desktop/target/release wsg-desktop
           echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
       - name: Upload Linux archive to release
         env:

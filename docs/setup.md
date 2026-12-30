@@ -1,13 +1,13 @@
-# Set up Workspace Storage Guard
+# Set up WSG
 
-Install uv on macOS or Linux. The public package requires Python 3.10 or newer, which uv can download. Run the commands in a terminal where `uv` and `uvx` are on your `PATH`. [Install uv](https://docs.astral.sh/uv/getting-started/installation/) · [Workspace Storage Guard on PyPI](https://pypi.org/project/workspace-storage-guard/)
+Install uv on macOS or Linux. The public package requires Python 3.10 or newer, which uv can download. Run the commands in a terminal where `uv` and `uvx` are on your `PATH`. [Install uv](https://docs.astral.sh/uv/getting-started/installation/) · [WSG on PyPI](https://pypi.org/project/wsg-mcp/)
 
-Use `uvx` to run the MCP server in your agent. Use `uv tool install` for a persistent CLI that hooks and background jobs can run. Both use the same local config.
+Use `uvx` to run the WSG (Workspace Storage Guard) MCP server in your agent. Use `uv tool install` for a persistent CLI that hooks and background jobs can run. Both use the same local config.
 
 ## Create a local config
 
 ```sh
-guard_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/workspace-storage-guard"
+guard_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/wsg"
 guard_config="$guard_config_dir/config.json"
 mkdir -p "$guard_config_dir"
 if [ ! -e "$guard_config" ]; then
@@ -50,7 +50,7 @@ The guard resolves optional command-line tools from its own `PATH`. If you use a
 After enabling `notify` and installing a CLI with this command, send a test notification without running cleanup:
 
 ```sh
-storage-guard test-notification
+wsg test-notification
 ```
 
 The command reports whether the notification was submitted; macOS or Linux notification settings can still prevent it from appearing. On macOS, check notifications for Script Editor and the settings for screen sharing or mirroring. With a checkout, run `"$mcp_python" -I "$PWD/storage_guard.py" test-notification` from the repository root after [setting up the virtual environment](#run-from-a-checkout).
@@ -64,34 +64,34 @@ Run the registration command for each client you use. In Hermes, enable all four
 ```sh
 uvx_bin="$(command -v uvx)"
 guard_index='https://pypi.org/simple'
-guard_package='workspace-storage-guard@0.5.18'
-guard_config="${XDG_CONFIG_HOME:-$HOME/.config}/workspace-storage-guard/config.json"
+guard_package='wsg-mcp@0.6.0'
+guard_config="${XDG_CONFIG_HOME:-$HOME/.config}/wsg/config.json"
 
-hermes mcp add workspace-storage-guard --command "$uvx_bin" --args \
+hermes mcp add wsg --command "$uvx_bin" --args \
 	--default-index "$guard_index" "$guard_package" --config "$guard_config"
-claude mcp add --scope user --transport stdio workspace-storage-guard -- "$uvx_bin" \
+claude mcp add --scope user --transport stdio wsg -- "$uvx_bin" \
 	--default-index "$guard_index" "$guard_package" --config "$guard_config"
-copilot mcp add --timeout 300000 workspace-storage-guard -- "$uvx_bin" \
+copilot mcp add --timeout 300000 wsg -- "$uvx_bin" \
 	--default-index "$guard_index" "$guard_package" --config "$guard_config"
-codex mcp add workspace-storage-guard -- "$uvx_bin" \
+codex mcp add wsg -- "$uvx_bin" \
 	--default-index "$guard_index" "$guard_package" --config "$guard_config"
 ```
 
 The first launch needs access to PyPI to download the server and its dependencies. [Verify the connection](#verify-the-connection)
 
-If you enable scheduled uv cache cleanup, add `--cache-dir` and an absolute directory dedicated to Storage Guard MCP before the package name. All your Storage Guard MCP clients can share that directory. [Optional cache cleanup](usage.md#optional-cleanup-outside-the-workspace)
+If you enable scheduled uv cache cleanup, add `--cache-dir` and an absolute directory dedicated to WSG MCP before the package name. All your WSG MCP clients can share that directory. [Optional cache cleanup](usage.md#optional-cleanup-outside-the-workspace)
 
 ### Switch an existing registration to uvx
 
-Run `command -v uvx` to get the executable's absolute path. Find the existing `workspace-storage-guard` entry in your client's user config. These are the default locations on macOS.
+Run `command -v uvx` to get the executable's absolute path. Find the existing `wsg` (or legacy `workspace-storage-guard`) entry in your client's user config. These are the default locations on macOS.
 
 | Client | User config | Entry |
 | --- | --- | --- |
-| Hermes Agent | `~/.hermes/config.yaml` | `mcp_servers.workspace-storage-guard` |
-| Claude Code | `~/.claude.json` | `mcpServers.workspace-storage-guard` |
-| GitHub Copilot CLI | `~/.copilot/mcp-config.json` | `mcpServers.workspace-storage-guard` |
-| Codex | `~/.codex/config.toml` | `[mcp_servers.workspace-storage-guard]` |
-| Antigravity (`agy`) | `~/.gemini/config/mcp_config.json` | `mcpServers.workspace-storage-guard` |
+| Hermes Agent | `~/.hermes/config.yaml` | `mcp_servers.wsg` |
+| Claude Code | `~/.claude.json` | `mcpServers.wsg` |
+| GitHub Copilot CLI | `~/.copilot/mcp-config.json` | `mcpServers.wsg` |
+| Codex | `~/.codex/config.toml` | `[mcp_servers.wsg]` |
+| Antigravity (`agy`) | `~/.gemini/config/mcp_config.json` | `mcpServers.wsg` |
 
 Set `command` to the absolute `uvx` path. Use the following arguments and keep your existing config path, tool selection, and timeouts. You can omit `--config` and its value when the client uses the default config location.
 
@@ -99,7 +99,7 @@ Set `command` to the absolute `uvx` path. Use the following arguments and keep y
 [
 	"--default-index",
 	"https://pypi.org/simple",
-	"workspace-storage-guard@0.5.18",
+	"wsg-mcp@0.6.0",
 	"--config",
 	"/path/to/config.json"
 ]
@@ -109,21 +109,21 @@ Start a fresh session after editing the registration.
 
 ### Verify the connection
 
-For Codex, add `tool_timeout_sec = 300` under the generated `[mcp_servers.workspace-storage-guard]` section in your Codex config.
+For Codex, add `tool_timeout_sec = 300` under the generated `[mcp_servers.wsg]` section in your Codex config.
 
-Call `storage_status` on `workspace-storage-guard` in a fresh agent session. Look for the free-space reading and both cleanup thresholds.
+Call `storage_status` on `wsg` in a fresh agent session. Look for the free-space reading and both cleanup thresholds.
 
 ## Install the CLI with uv
 
 Install the public package if you want terminal commands, agent hooks, or scheduled checks. Run the read-only `status` command to check your config.
 
 ```sh
-uv tool install --default-index https://pypi.org/simple 'workspace-storage-guard==0.5.18'
-guard_python="$(uv tool dir)/workspace-storage-guard/bin/python"
-storage-guard status
+uv tool install --default-index https://pypi.org/simple 'wsg-mcp==0.6.0'
+guard_python="$(uv tool dir)/wsg-mcp/bin/python"
+wsg status
 ```
 
-The `storage-guard` executable provides terminal commands; `workspace-storage-guard` starts the MCP server over stdio. To use a custom config, add `--config /path/to/config.json` before the subcommand. The `guard_python` path is used by the hook and LaunchAgent examples below.
+The `wsg` executable provides terminal commands; `wsg-mcp` starts the MCP server over stdio. Legacy aliases `storage-guard` and `workspace-storage-guard` remain installed for backward compatibility, and existing `~/.config/workspace-storage-guard/config.json` files continue to work as a fallback when `~/.config/wsg/config.json` is absent. To use a custom config, add `--config /path/to/config.json` before the subcommand. The `guard_python` path is used by the hook and LaunchAgent examples below.
 
 To upgrade, repeat `uv tool install` with `--force` and the new version. Update the `@` version in each MCP registration and start a fresh agent session.
 
@@ -148,7 +148,7 @@ hooks:
     - command: "'/absolute/path/to/guard-python' -I -m storage_guard hook hermes --event model"
 ```
 
-Leave Hermes's default fail-open hook behavior for advisory use. To make Hermes enforce recovery, use both `"hook_mode": "enforce"` in Storage Guard and `fail_closed: true` for the `pre_tool_call` entry.
+Leave Hermes's default fail-open hook behavior for advisory use. To make Hermes enforce recovery, use both `"hook_mode": "enforce"` in WSG and `fail_closed: true` for the `pre_tool_call` entry.
 
 ### Claude Code
 
@@ -169,7 +169,7 @@ Merge into `~/.claude/settings.json` and start a fresh session. [Claude Code hoo
 
 ### GitHub Copilot CLI
 
-Save as `~/.copilot/hooks/workspace-storage-guard.json` and start a fresh session. The pre-tool hook requests cleanup. Session-start and post-tool hooks add status or warnings to the model context. [Copilot hook reference](https://docs.github.com/en/copilot/reference/hooks-configuration)
+Save as `~/.copilot/hooks/wsg.json` and start a fresh session. The pre-tool hook requests cleanup. Session-start and post-tool hooks add status or warnings to the model context. [Copilot hook reference](https://docs.github.com/en/copilot/reference/hooks-configuration)
 
 ```json
 {
@@ -205,7 +205,7 @@ Merge into `~/.gemini/config/hooks.json` (global) or `.agents/hooks.json` (works
 
 ```json
 {
-  "workspace-storage-guard": {
+  "wsg": {
     "SessionStart": [
       {
         "type": "command",
@@ -241,11 +241,11 @@ Merge into `~/.gemini/config/hooks.json` (global) or `.agents/hooks.json` (works
 Install the CLI with uv, then download the sample LaunchAgent into `~/Library/LaunchAgents`. If the plist already exists, edit your copy.
 
 ```sh
-guard_plist="$HOME/Library/LaunchAgents/io.github.workspace-storage-guard.plist"
+guard_plist="$HOME/Library/LaunchAgents/io.github.wsg.plist"
 mkdir -p "$HOME/Library/LaunchAgents"
 if [ ! -e "$guard_plist" ]; then
 	curl -fL \
-		https://raw.githubusercontent.com/TonPC64/workspace-storage-guard/v0.5.18/examples/io.github.workspace-storage-guard.plist \
+		https://raw.githubusercontent.com/TonPC64/wsg/v0.6.0/examples/io.github.wsg.plist \
 		-o "$guard_plist"
 fi
 ```
@@ -267,12 +267,12 @@ If the job uses a custom config, add `--config` and the absolute config path as 
 
 If cleanup needs `uv` or another tool outside the system `PATH`, add an `EnvironmentVariables` dictionary to the plist. Set its `PATH` to the directories that contain the tools followed by `/usr/bin:/bin:/usr/sbin:/sbin`. Run `dirname "$(command -v uv)"` to find the directory for `uv`.
 
-Validate and load the LaunchAgent from your macOS login session. To reload an existing job after editing the plist, run `launchctl bootout "gui/$(id -u)/io.github.workspace-storage-guard"` before `bootstrap`.
+Validate and load the LaunchAgent from your macOS login session. To reload an existing job after editing the plist, run `launchctl bootout "gui/$(id -u)/io.github.wsg"` before `bootstrap`.
 
 ```sh
 plutil -lint "$guard_plist"
 launchctl bootstrap "gui/$(id -u)" "$guard_plist"
-launchctl print "gui/$(id -u)/io.github.workspace-storage-guard"
+launchctl print "gui/$(id -u)/io.github.wsg"
 ```
 
 The job runs at sign-in and every five minutes while you are signed in. The `background` command skips a run when another guard holds the cleanup lock. On Linux, schedule `/absolute/path/to/guard-python -I -m storage_guard background` with your user scheduler.
@@ -282,36 +282,36 @@ The job runs at sign-in and every five minutes while you are signed in. The `bac
 Remove the MCP server entry and guard hook from each client you configured. On macOS, unload the LaunchAgent before deleting its plist.
 
 ```sh
-launchctl bootout "gui/$(id -u)/io.github.workspace-storage-guard"
+launchctl bootout "gui/$(id -u)/io.github.wsg"
 ```
 
-If you installed the persistent CLI, remove it with `uv tool uninstall workspace-storage-guard`.
+If you installed the persistent CLI, remove it with `uv tool uninstall wsg-mcp` (or `uv tool uninstall workspace-storage-guard` for legacy installs).
 
 ## Run from a checkout
 
 To test source changes, install the MCP dependency in a virtual environment with Python 3.10 or newer. Run these commands from the repository root.
 
 ```sh
-mcp_venv="$HOME/.local/share/workspace-storage-guard/mcp-venv"
+mcp_venv="$HOME/.local/share/wsg/mcp-venv"
 python3 -m venv "$mcp_venv"
 mcp_python="$mcp_venv/bin/python"
 "$mcp_python" -m pip install -r requirements-mcp.txt
 mcp_server="$PWD/mcp_server.py"
-guard_config="${XDG_CONFIG_HOME:-$HOME/.config}/workspace-storage-guard/config.json"
+guard_config="${XDG_CONFIG_HOME:-$HOME/.config}/wsg/config.json"
 ```
 
 Run the command for each client you use. In Hermes, enable all four tools when prompted.
 
 ```sh
-hermes mcp add workspace-storage-guard --command "$mcp_python" --args "$mcp_server" --config "$guard_config"
-claude mcp add --scope user --transport stdio workspace-storage-guard -- "$mcp_python" "$mcp_server" --config "$guard_config"
-copilot mcp add --timeout 300000 workspace-storage-guard -- "$mcp_python" "$mcp_server" --config "$guard_config"
-codex mcp add workspace-storage-guard -- "$mcp_python" "$mcp_server" --config "$guard_config"
+hermes mcp add wsg --command "$mcp_python" --args "$mcp_server" --config "$guard_config"
+claude mcp add --scope user --transport stdio wsg -- "$mcp_python" "$mcp_server" --config "$guard_config"
+copilot mcp add --timeout 300000 wsg -- "$mcp_python" "$mcp_server" --config "$guard_config"
+codex mcp add wsg -- "$mcp_python" "$mcp_server" --config "$guard_config"
 ```
 
 Keep the checkout and virtual environment at the registered paths.
 
-To use the checkout for terminal commands and hooks, substitute `"$mcp_python" -I "$PWD/storage_guard.py"` for `storage-guard` in terminal examples. For hook commands, use the absolute paths to that Python and `storage_guard.py` instead of the installed Python's `-I -m storage_guard`. Updating an MCP registration alone does not update an installed CLI or its hooks.
+To use the checkout for terminal commands and hooks, substitute `"$mcp_python" -I "$PWD/storage_guard.py"` for `wsg` in terminal examples. For hook commands, use the absolute paths to that Python and `storage_guard.py` instead of the installed Python's `-I -m storage_guard`. Updating an MCP registration alone does not update an installed CLI or its hooks.
 
 ## Publish a release to PyPI
 
@@ -345,7 +345,7 @@ gh workflow run release.yml --ref main -f tag=v0.1.0
 After the workflow succeeds, check the package from the public index.
 
 ```sh
-uvx --default-index https://pypi.org/simple workspace-storage-guard@0.5.18 --help
+uvx --default-index https://pypi.org/simple wsg-mcp@0.6.0 --help
 ```
 
 [Astral guide to building and publishing a package](https://docs.astral.sh/uv/guides/package/#building-and-publishing-a-package)

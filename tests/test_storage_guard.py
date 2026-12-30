@@ -249,9 +249,13 @@ class StorageGuardTest(unittest.TestCase):
             "hook_mode": "enforce",
         }))
         for client, key, prefix in (
+            ("claude", "tool_name", "mcp__wsg__"),
             ("claude", "tool_name", "mcp__workspace-storage-guard__"),
+            ("codex", "tool_name", "mcp__wsg__"),
             ("codex", "tool_name", "mcp__workspace-storage-guard__"),
+            ("copilot", "toolName", "wsg-"),
             ("copilot", "toolName", "workspace-storage-guard-"),
+            ("hermes", "tool_name", "mcp__wsg__"),
             ("hermes", "tool_name", "mcp__workspace_storage_guard__"),
         ):
             with self.subTest(client=client):
@@ -270,7 +274,9 @@ class StorageGuardTest(unittest.TestCase):
         command = [sys.executable, str(Path(guard.__file__).resolve()),
                    "--config", str(self.config), "hook", "antigravity"]
         for payload in (
+            {"toolCall": {"name": "call_mcp_tool", "args": {"ServerName": "wsg", "ToolName": "storage_status"}}},
             {"toolCall": {"name": "call_mcp_tool", "args": {"ServerName": "workspace-storage-guard", "ToolName": "storage_status"}}},
+            {"toolCall": {"name": "mcp__wsg__scan_storage"}},
             {"toolCall": {"name": "mcp__workspace-storage-guard__scan_storage"}},
         ):
             reply = subprocess.run(command, input=json.dumps(payload), text=True, capture_output=True, check=True)
@@ -291,7 +297,7 @@ class StorageGuardTest(unittest.TestCase):
                 self.assertEqual(json.loads(result.stdout), {})
             else:
                 self.assertEqual(result.stdout, "")
-            self.assertIn("Workspace storage guard:", result.stderr)
+            self.assertIn("WSG:", result.stderr)
 
     def test_advisory_hook_warns_and_starts_one_detached_cleanup(self):
         with patch.object(guard, "free_bytes", return_value=guard.GIB) as free, \

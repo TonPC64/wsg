@@ -78,10 +78,13 @@ SPECIAL_CACHES = (
     *AI_DESKTOP_CACHES,
 )
 TEST_IMAGE_PATTERN = re.compile(r"^pre-commit-integration-.*-test:")
-DEFAULT_CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / (
-    "workspace-storage-guard/config.json"
-)
-MCP_SERVER = "workspace-storage-guard"
+_CONFIG_ROOT = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+WSG_CONFIG = _CONFIG_ROOT / "wsg/config.json"
+LEGACY_CONFIG = _CONFIG_ROOT / "workspace-storage-guard/config.json"
+DEFAULT_CONFIG = WSG_CONFIG if WSG_CONFIG.exists() or not LEGACY_CONFIG.exists() else LEGACY_CONFIG
+MCP_SERVER = "wsg"
+LEGACY_MCP_SERVERS = ("workspace-storage-guard",)
+MCP_SERVERS = (MCP_SERVER, *LEGACY_MCP_SERVERS)
 MCP_TOOLS = {
     "storage_status": "status",
     "scan_storage": "scan",
@@ -260,10 +263,10 @@ def notify_cleanup(path, workspace, minimum, data, result="", *, manual=False):
             return
         if sys.platform == "darwin":
             command = ["/usr/bin/osascript", "-e", "on run argv", "-e",
-                       'display notification (item 1 of argv) with title "Workspace Storage Guard"',
+                       'display notification (item 1 of argv) with title "WSG"',
                        "-e", "end run", message]
         elif sys.platform.startswith("linux"):
-            command = ["notify-send", "Workspace Storage Guard", message]
+            command = ["notify-send", "WSG", message]
         else:
             return
         subprocess.run(command, check=True, timeout=5, capture_output=True)
@@ -704,9 +707,12 @@ def scan_caches(deadline):
     copilot_sessions = Path(os.environ.get("COPILOT_HOME") or home / ".copilot").expanduser() / "session-state"
     if copilot_sessions.is_dir():
         paths["copilot-sessions"] = copilot_sessions
-    wsg_cache = (home / "Library/Caches/workspace-storage-guard" if sys.platform == "darwin"
-                 else user_cache_root(home) / "workspace-storage-guard")
-    if wsg_cache.is_dir():
+    cache_root = home / "Library/Caches" if sys.platform == "darwin" else user_cache_root(home)
+    wsg_cache = next(
+        (candidate for name in ("wsg", "workspace-storage-guard") if (candidate := cache_root / name).is_dir()),
+        None,
+    )
+    if wsg_cache is not None:
         paths["wsg-self-cache"] = wsg_cache
     if sys.platform == "darwin":
         paths["xcode-derived-data"] = home / "Library/Developer/Xcode/DerivedData"
@@ -1873,7 +1879,7 @@ def advisory_hook(path, workspace, minimum, target, data, event, client):
     try:
         result = take_hook_result(path, client, event)
     except OSError as error:
-        print(f"Workspace storage guard hook result: {error}", file=sys.stderr)
+        print(f"WSG hook result: {error}", file=sys.stderr)
         result = ""
     if result:
         result = f"Storage recovery: {result}"
@@ -1902,7 +1908,7 @@ def advisory_hook(path, workspace, minimum, target, data, event, client):
                         os.pwrite(request, b"\n", 0)
                         disk += " Automatic recovery was requested in the background."
                     except OSError as error:
-                        print(f"Workspace storage guard: {error}", file=sys.stderr)
+                        print(f"WSG: {error}", file=sys.stderr)
                         disk += " Could not request automatic recovery; use restore_storage without force if available."
                 else:
                     disk += " Automatic recovery was recently requested; it may still be running."
@@ -1922,6 +1928,7 @@ def storage_tool_call(client):
         return False
     if not isinstance(event, dict):
         return False
+    accepted_mcp_servers = {s for name in MCP_SERVERS for s in (f"mcp__{name}", f"mcp__{name.replace('-', '_')}")}
     if client == "antigravity":
         call = event.get("toolCall")
         if not isinstance(call, dict):
@@ -1929,20 +1936,20 @@ def storage_tool_call(client):
         name = call.get("name")
         args = call.get("args")
         if name == "call_mcp_tool" and isinstance(args, dict):
-            return args.get("ServerName") == MCP_SERVER and args.get("ToolName") in MCP_TOOLS
+            return args.get("ServerName") in MCP_SERVERS and args.get("ToolName") in MCP_TOOLS
         if not isinstance(name, str):
             return False
         server, _, tool = name.rpartition("__")
-        return tool in MCP_TOOLS and server in (f"mcp__{MCP_SERVER}", f"mcp__{MCP_SERVER.replace('-', '_')}")
+        return tool in MCP_TOOLS and server in accepted_mcp_servers
     key = "toolName" if client == "copilot" else "tool_name"
     name = event.get(key)
     if not isinstance(name, str):
         return False
     if client == "copilot":
         server, _, tool = name.rpartition("-")
-        return server == MCP_SERVER and tool in MCP_TOOLS
+        return server in MCP_SERVERS and tool in MCP_TOOLS
     server, _, tool = name.rpartition("__")
-    return tool in MCP_TOOLS and server in (f"mcp__{MCP_SERVER}", f"mcp__{MCP_SERVER.replace('-', '_')}")
+    return tool in MCP_TOOLS and server in accepted_mcp_servers
 
 
 def scan_depth(value):
@@ -2044,19 +2051,19 @@ def main():
                     try:
                         save_hook_result(path, args.hook_client, result)
                     except (OSError, UnicodeError) as err:
-                        print(f"Workspace storage guard hook result: {err}", file=sys.stderr)
+                        print(f"WSG hook result: {err}", file=sys.stderr)
                 if notify and (not enforce or result):
                     try:
                         notify_cleanup(path, workspace, minimum, data, result, manual=args.mode == "guard")
                     except (OSError, subprocess.SubprocessError) as err:
-                        print(f"Workspace storage guard notification: {err}", file=sys.stderr)
+                        print(f"WSG notification: {err}", file=sys.stderr)
     except (GuardError, KeyError, OSError, RecursionError, TypeError, ValueError, subprocess.SubprocessError) as err:
         if args.mode == "hook" and not enforce:
-            print(f"Workspace storage guard: {err}", file=sys.stderr)
+            print(f"WSG: {err}", file=sys.stderr)
             if client == "antigravity":
                 print("{}")
             return 0
-        return reply(args.mode, client, True, f"Workspace storage guard: {err}",
+        return reply(args.mode, client, True, f"WSG: {err}",
                      json_output=args.json, json_data=json_data)
     if args.mode in ("guard", "background"):
         json_data["free_bytes"] = free_bytes(workspace)

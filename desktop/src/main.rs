@@ -322,7 +322,7 @@ fn build_tray() -> Option<TrayState> {
     let icon = make_tray_icon().ok()?;
     let tray = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
-        .with_tooltip("Workspace Storage Guard")
+        .with_tooltip("WSG")
         .with_title("WSG")
         .with_icon(icon)
         .build()
@@ -342,7 +342,14 @@ fn build_tray() -> Option<TrayState> {
 fn local_config_path() -> PathBuf {
     let home = std::env::var("HOME").unwrap_or_default();
     let xdg = std::env::var("XDG_CONFIG_HOME").unwrap_or_else(|_| format!("{home}/.config"));
-    PathBuf::from(xdg).join("workspace-storage-guard/config.json")
+    let base = PathBuf::from(xdg);
+    let wsg = base.join("wsg/config.json");
+    let legacy = base.join("workspace-storage-guard/config.json");
+    if wsg.exists() || !legacy.exists() {
+        wsg
+    } else {
+        legacy
+    }
 }
 
 fn read_local_config_text() -> String {
@@ -757,6 +764,17 @@ fn resolve_storage_guard_bin() -> (PathBuf, Vec<&'static str>) {
         return (PathBuf::from("../.venv/bin/python"), vec!["../storage_guard.py"]);
     }
     let home = std::env::var("HOME").unwrap_or_default();
+    let wsg_bin = find_executable(
+        "wsg",
+        &[
+            PathBuf::from(&home).join(".local/bin/wsg"),
+            PathBuf::from("/opt/homebrew/bin/wsg"),
+            PathBuf::from("/usr/local/bin/wsg"),
+        ],
+    );
+    if wsg_bin.is_file() || wsg_bin.as_os_str() != "wsg" {
+        return (wsg_bin, vec![]);
+    }
     let bin = find_executable(
         "storage-guard",
         &[
@@ -765,7 +783,10 @@ fn resolve_storage_guard_bin() -> (PathBuf, Vec<&'static str>) {
             PathBuf::from("/usr/local/bin/storage-guard"),
         ],
     );
-    (bin, vec![])
+    if bin.is_file() || bin.as_os_str() != "storage-guard" {
+        return (bin, vec![]);
+    }
+    (wsg_bin, vec![])
 }
 
 fn resolve_uv_bin() -> PathBuf {
@@ -794,7 +815,7 @@ fn invoke_core(subcommand_args: &[String]) -> Result<GuardResponse, String> {
 
     let output = cmd
         .output()
-        .map_err(|e| format!("Failed to launch storage-guard core service: {e}"))?;
+        .map_err(|e| format!("Failed to launch wsg core service: {e}"))?;
 
     let stdout = String::from_utf8_lossy(&output.stdout);
     if let Ok(parsed) = serde_json::from_str::<GuardResponse>(stdout.trim()) {
@@ -809,7 +830,7 @@ fn invoke_core(subcommand_args: &[String]) -> Result<GuardResponse, String> {
     };
     if detail.contains("unrecognized arguments: --json") {
         return Err(
-            "Installed storage-guard CLI is older than v0.5.10 (missing --json). \
+            "Installed wsg CLI is older than v0.5.10 (missing --json). \
              Use tray menu -> Check for Updates... to upgrade the CLI."
                 .into(),
         );
@@ -821,6 +842,9 @@ fn installed_cli_version() -> Option<String> {
     let out = Command::new(resolve_uv_bin()).args(["tool", "list"]).output().ok()?;
     let text = String::from_utf8_lossy(&out.stdout);
     for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("wsg-mcp v") {
+            return Some(rest.trim().to_string());
+        }
         if let Some(rest) = line.strip_prefix("workspace-storage-guard v") {
             return Some(rest.trim().to_string());
         }
@@ -840,13 +864,13 @@ struct UpdateInfoPayload {
 
 fn desktop_asset_name() -> Option<&'static str> {
     if cfg!(target_os = "macos") && cfg!(target_arch = "aarch64") {
-        Some("workspace-storage-guard-desktop-macos-arm64-unsigned.zip")
+        Some("wsg-desktop-macos-arm64-unsigned.zip")
     } else if cfg!(target_os = "macos") && cfg!(target_arch = "x86_64") {
-        Some("workspace-storage-guard-desktop-macos-x86_64-unsigned.zip")
+        Some("wsg-desktop-macos-x86_64-unsigned.zip")
     } else if cfg!(target_os = "linux") && cfg!(target_arch = "x86_64") {
-        Some("workspace-storage-guard-desktop-linux-x86_64.tar.gz")
+        Some("wsg-desktop-linux-x86_64.tar.gz")
     } else if cfg!(target_os = "linux") && cfg!(target_arch = "aarch64") {
-        Some("workspace-storage-guard-desktop-linux-aarch64.tar.gz")
+        Some("wsg-desktop-linux-aarch64.tar.gz")
     } else {
         None
     }
@@ -858,7 +882,7 @@ fn check_all_updates() -> Result<GuardResponse, String> {
             "-fsSL",
             "--max-time",
             "8",
-            "https://pypi.org/pypi/workspace-storage-guard/json",
+            "https://pypi.org/pypi/wsg-mcp/json",
         ])
         .output()
         .map_err(|e| format!("Could not run curl to check PyPI updates: {e}"))?;
@@ -883,10 +907,10 @@ fn check_all_updates() -> Result<GuardResponse, String> {
             "--max-time",
             "8",
             "-A",
-            "workspace-storage-guard-desktop",
+            "wsg-desktop",
             "-H",
             "Accept: application/vnd.github+json",
-            "https://api.github.com/repos/TonPC64/workspace-storage-guard/releases/latest",
+            "https://api.github.com/repos/TonPC64/wsg/releases/latest",
         ])
         .output()
         .ok();
@@ -918,8 +942,8 @@ fn check_all_updates() -> Result<GuardResponse, String> {
                 "--max-time",
                 "8",
                 "-A",
-                "workspace-storage-guard-desktop",
-                "https://github.com/TonPC64/workspace-storage-guard/releases/latest",
+                "wsg-desktop",
+                "https://github.com/TonPC64/wsg/releases/latest",
             ])
             .output()
         {
@@ -930,7 +954,7 @@ fn check_all_updates() -> Result<GuardResponse, String> {
                         let tag = tag.to_string();
                         if let Some(wanted) = desktop_asset_name() {
                             let candidate = format!(
-                                "https://github.com/TonPC64/workspace-storage-guard/releases/download/{tag}/{wanted}"
+                                "https://github.com/TonPC64/wsg/releases/download/{tag}/{wanted}"
                             );
                             if Command::new("curl")
                                 .args(["-fsSLI", "--max-time", "8", &candidate])
@@ -987,14 +1011,14 @@ fn check_all_updates() -> Result<GuardResponse, String> {
 }
 
 fn ota_update_cli(version: &str) -> Result<GuardResponse, String> {
-    let spec = format!("workspace-storage-guard=={version}");
+    let spec = format!("wsg-mcp=={version}");
     let out = Command::new(resolve_uv_bin())
         .args([
             "tool",
             "install",
             "--force",
             "--refresh-package",
-            "workspace-storage-guard",
+            "wsg-mcp",
             "--default-index",
             "https://pypi.org/simple",
             &spec,
@@ -1045,9 +1069,9 @@ fn ota_update_desktop(asset_url: &str) -> Result<GuardResponse, String> {
         if !extract.status.success() {
             return Err("Failed to extract macOS .app bundle".into());
         }
-        let new_app = staging.join("Workspace Storage Guard.app");
+        let new_app = staging.join("WSG.app");
         if !new_app.is_dir() {
-            return Err("Extracted archive did not contain Workspace Storage Guard.app".into());
+            return Err("Extracted archive did not contain WSG.app".into());
         }
         let _ = Command::new("/usr/bin/xattr")
             .args(["-dr", "com.apple.quarantine"])
@@ -1056,7 +1080,7 @@ fn ota_update_desktop(asset_url: &str) -> Result<GuardResponse, String> {
 
         let target_app = current_macos_app_bundle().unwrap_or_else(|| {
             let home = std::env::var("HOME").unwrap_or_default();
-            PathBuf::from(home).join("Applications/Workspace Storage Guard.app")
+            PathBuf::from(home).join("Applications/WSG.app")
         });
         if let Some(parent) = target_app.parent() {
             let _ = std::fs::create_dir_all(parent);
@@ -1097,7 +1121,7 @@ fn ota_update_desktop(asset_url: &str) -> Result<GuardResponse, String> {
         if !extract.status.success() {
             return Err("Failed to extract Linux archive".into());
         }
-        let new_bin = staging.join("workspace-storage-guard-desktop");
+        let new_bin = staging.join("wsg-desktop");
         let exe = std::env::current_exe().map_err(|e| format!("Cannot locate executable: {e}"))?;
         std::fs::rename(&new_bin, &exe).map_err(|e| format!("Failed to replace binary: {e}"))?;
         let _ = Command::new(&exe).spawn();
@@ -1379,7 +1403,7 @@ impl eframe::App for StorageGuardApp {
                     }
                     ui.vertical(|ui| {
                         ui.label(
-                            RichText::new("WORKSPACE STORAGE GUARD")
+                            RichText::new("WSG")
                                 .font(FontId::proportional(20.0))
                                 .strong()
                                 .color(INK_PRIMARY),
@@ -2078,7 +2102,7 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
     eframe::run_native(
-        "Workspace Storage Guard",
+        "WSG",
         options,
         Box::new(|cc| Ok(Box::new(StorageGuardApp::new(cc)))),
     )

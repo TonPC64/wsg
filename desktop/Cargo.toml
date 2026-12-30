@@ -1,8 +1,8 @@
 [package]
-name = "workspace-storage-guard-desktop"
-version = "0.5.18"
+name = "wsg-desktop"
+version = "0.6.0"
 edition = "2021"
-description = "Optional native Rust desktop & menu-bar UI for Workspace Storage Guard"
+description = "Optional native Rust desktop & menu-bar UI for WSG (Workspace Storage Guard)"
 license = "MIT"
 
 [dependencies]

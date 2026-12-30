@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Serve Workspace Storage Guard tools over local MCP stdio."""
+"""Serve WSG (Workspace Storage Guard) tools over local MCP stdio."""
 
 import argparse
 import asyncio
@@ -49,7 +49,7 @@ def run_guard(config, mode, force, dry_run=False, depth=None):
             process.communicate()
             raise
     if process.returncode:
-        return stderr.strip() or f"Storage guard exited with status {process.returncode}.", True
+        return stderr.strip() or f"WSG exited with status {process.returncode}.", True
     return stdout.strip() or "Free space meets the minimum. Cleanup skipped.", False
 
 
@@ -97,7 +97,7 @@ async def serve(config):
             except subprocess.TimeoutExpired:
                 message, error = "Storage operation timed out. Check free space before retrying.", True
             except OSError as exc:
-                message, error = f"Workspace storage guard: {exc}", True
+                message, error = f"WSG: {exc}", True
         return CallToolResult(content=[TextContent(type="text", text=message)], is_error=error)
 
     server = Server(MCP_SERVER, on_list_tools=list_tools, on_call_tool=call_tool)

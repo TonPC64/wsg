@@ -4415,8 +4415,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "workspace-storage-guard-desktop"
-version = "0.5.18"
+name = "writeable"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
+
+[[package]]
+name = "wsg-desktop"
+version = "0.6.0"
 dependencies = [
  "eframe",
  "gtk",
@@ -4428,12 +4434,6 @@ dependencies = [
  "serde_json",
  "tray-icon",
 ]
-
-[[package]]
-name = "writeable"
-version = "0.6.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "x11"

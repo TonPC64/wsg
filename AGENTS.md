@@ -1,4 +1,4 @@
-# Workspace Storage Guard
+# WSG (Workspace Storage Guard)
 
 - `storage_guard.py` owns scanning, cleanup, and the CLI used by agent hooks and the macOS LaunchAgent.
 - `mcp_server.py` exposes `storage_status`, `scan_storage`, `scan_caches`, and `restore_storage` over stdio and delegates to the CLI. Checkout-based MCP registrations, hooks, and the LaunchAgent use absolute script paths. Update those callers if you move either entry point.
@@ -8,7 +8,7 @@
 
 From the repository root, run `python3 -m unittest -v`. Use the Python from the [MCP virtual environment](docs/setup.md#run-from-a-checkout) and have `lsof` and Cargo on `PATH` to exercise the full suite. Use `storage_status` to check the live MCP connection and temporary workspaces to test cleanup.
 
-For packaging changes, run `uv build` and check the MCP handshake from the wheel with `uvx --from /path/to/wheel workspace-storage-guard`.
+For packaging changes, run `uv build` and check the MCP handshake from the wheel with `uvx --from /path/to/wheel wsg-mcp`.
 
 ## Cleanup and privacy
 
