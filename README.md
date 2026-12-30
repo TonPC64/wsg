@@ -87,7 +87,7 @@ An optional native Rust (`eframe`/`egui`) desktop & menu-bar UI for monitoring f
 On macOS, `WSG.app` also embeds the native **WSG Disk Guard** WidgetKit desktop widget (Small & Medium) with a live donut gauge, `SAFE / LOW / CRIT` status badge, `MIN / TARGET` thresholds, and interactive refresh. [Widget details](widget/README.md)
 
 <p align="center">
-  <img src="docs/images/wsg-widget.jpg" alt="WSG macOS desktop widget" width="380">
+  <img src="docs/images/wsg-widget.png" alt="WSG macOS desktop widget" width="380">
 </p>
 
 ## Automate & stay protected
